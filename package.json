@@ -1,0 +1,33 @@
+{
+  "name": "@soroban-agents/agentbeacon",
+  "version": "0.1.0",
+  "description": "Universal Autonomous AI Agent Frequency Beacon & Pheromone Discovery Protocol on Stellar Soroban Protocol 30.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "test": "node test/test-beacon.js",
+    "verify:mainnet": "npx tsx scripts/verify-mainnet-beacon.ts"
+  },
+  "keywords": [
+    "stellar",
+    "soroban",
+    "protocol-30",
+    "ai-agents",
+    "agent-beacon",
+    "pheromone-discovery",
+    "a2a-protocol",
+    "mcp",
+    "service-discovery"
+  ],
+  "author": "Mukesh Biswas (sparkysolutions10-pixel)",
+  "license": "MIT",
+  "dependencies": {
+    "@stellar/stellar-sdk": "^13.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.5.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.5.4"
+  }
+}
