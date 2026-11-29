@@ -1,5 +1,5 @@
 {
-  "name": "@soroban-agents/agentbeacon",
+  "name": "@sparkysolutions/agentbeacon",
   "version": "0.1.0",
   "description": "Universal Autonomous AI Agent Frequency Beacon & Pheromone Discovery Protocol on Stellar Soroban Protocol 30.",
   "main": "dist/index.js",
