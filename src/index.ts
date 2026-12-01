@@ -9,3 +9,4 @@ export * from "./types/index.js";
 export * from "./engine/beacon-core.js";
 export * from "./engine/genesis-hook.js";
 export * from "./engine/mesh-router.js";
+export * from "./soroban-adapter.js";

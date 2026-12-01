@@ -78,3 +78,14 @@ await agent.payForData("https://sum-website-anti-following.trycloudflare.com/api
 
 ## 📄 License
 MIT License. Part of the [SorobanAgents](https://github.com/SorobanAgents) Autonomous AI Protocol Suite.
+
+## Live Soroban Protocol 30 Deployment (Testnet)
+
+- **Contract ID:** `CBCUYEGROQ2VII33G4LE3V37UV3Y7AL2LRGOXQ4IZ4IBPYDNR3PFGPIX`
+- **Explorer:** https://stellar.expert/explorer/testnet/contract/CBCUYEGROQ2VII33G4LE3V37UV3Y7AL2LRGOXQ4IZ4IBPYDNR3PFGPIX
+- **SAC Token (Testnet XLM):** `CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC`
+- **WASM SHA-256:** `aa90ea86aa2be5e1c9bf18b360bf56f04b0b19c87e8a72e75b3ea5d88db67db2` (18.18 KB)
+
+### Verified Live Transactions
+- `initTx`: `1f3315341ab064bb3b9382e3810373efb0e31724de3cb26acf8f531a1bd7a087`
+- `broadcastStakeTx`: `226bb605be1fe7c2a056c94e4ce42dc7ddb9792a23102bc3ee5add24114dac96`
