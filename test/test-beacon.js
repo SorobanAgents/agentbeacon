@@ -1,5 +1,5 @@
 import assert from "node:assert";
-import { AgentBeaconCore, bootAgentBeacon, GravitationalMeshRouter } from "../dist/index.js";
+import { AgentBeaconCore, BeaconCache, bootAgentBeacon, GravitationalMeshRouter } from "../dist/index.js";
 
 async function runTests() {
   console.log("================================================================================");
@@ -49,6 +49,30 @@ async function runTests() {
   assert.ok(route.targetServiceUrl.includes("/api/v1/oracle/stellar-intel"));
   assert.strictEqual(route.estimatedFeeXlm, "0.10");
   console.log("   ✅ Passed: Router accurately routed query to " + route.targetServiceUrl + " (0.10 XLM fee)\n");
+
+  // Test 5: BeaconCache TTL + LRU Eviction & Telemetry
+  console.log("Test 5: BeaconCache TTL LRU Eviction & Mesh Router Telemetry...");
+  let fakeNow = 1000;
+  const cache = new BeaconCache({ ttlMs: 5000, maxEntries: 2, now: () => fakeNow });
+  cache.set("a", card);
+  cache.set("b", card);
+  assert.ok(cache.get("a"), "Expected cache hit for key a");
+  cache.set("c", card);
+  assert.strictEqual(cache.get("b"), undefined, "Expected LRU key b to be evicted");
+  fakeNow += 6000;
+  assert.strictEqual(cache.get("a"), undefined, "Expected key a to expire after TTL");
+  const stats = cache.getTelemetry();
+  assert.strictEqual(stats.hits, 1);
+  assert.strictEqual(stats.misses, 2);
+  assert.strictEqual(stats.evictions, 2);
+  const cachedRouter = new GravitationalMeshRouter(core, { ttlMs: 300000 });
+  cachedRouter.routeToOptimalService({ sourceAgent: agent.publicKey, taskType: "MARKET_ORACLE" });
+  cachedRouter.routeToOptimalService({ sourceAgent: agent.publicKey, taskType: "SECURITY_AUDIT" });
+  const routerStats = cachedRouter.getCacheTelemetry();
+  assert.strictEqual(routerStats.misses, 1);
+  assert.strictEqual(routerStats.hits, 1);
+  assert.strictEqual(routerStats.hitRatePct, 50);
+  console.log("   ✅ Passed: BeaconCache TTL, LRU eviction, and telemetry verified\n");
 
   console.log("🎉 ALL AGENTBEACON INTEGRATION TESTS PASSED CLEANLY!");
 }
