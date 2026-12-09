@@ -379,4 +379,146 @@ mod test {
             &1000i128,
         );
     }
+
+    #[test]
+    fn test_slash_beacon_rejects_unauthorized_caller() {
+        let env = Env::default();
+        env.mock_all_auths();
+
+        let admin = Address::generate(&env);
+        let intruder = Address::generate(&env);
+        let treasury = Address::generate(&env);
+        let agent = Address::generate(&env);
+
+        let sac = env.register_stellar_asset_contract_v2(admin.clone());
+        StellarAssetClient::new(&env, &sac.address()).mint(&agent, &10_000_000);
+
+        let contract_id = env.register(AgentBeaconRegistry, ());
+        let client = AgentBeaconRegistryClient::new(&env, &contract_id);
+        client.initialize(&admin, &sac.address(), &treasury);
+
+        client.broadcast_beacon(
+            &agent,
+            &528u64,
+            &5000u32,
+            &symbol_short!("node1"),
+            &BytesN::from_array(&env, &[7u8; 32]),
+            &1_000i128,
+            &10_000_000i128,
+        );
+
+        assert_eq!(
+            client.try_slash_beacon(&intruder, &agent),
+            Err(Ok(BeaconError::Unauthorized))
+        );
+        assert_eq!(client.get_beacon(&agent).unwrap().staked_stroops, 10_000_000);
+    }
+
+    #[test]
+    #[should_panic]
+    fn test_broadcast_beacon_panics_without_agent_auth() {
+        let env = Env::default();
+        let admin = Address::generate(&env);
+        let treasury = Address::generate(&env);
+        let agent = Address::generate(&env);
+
+        let sac = env.register_stellar_asset_contract_v2(admin.clone());
+        let contract_id = env.register(AgentBeaconRegistry, ());
+        let client = AgentBeaconRegistryClient::new(&env, &contract_id);
+
+        env.mock_all_auths();
+        client.initialize(&admin, &sac.address(), &treasury);
+
+        env.set_auths(&[]);
+        client.broadcast_beacon(
+            &agent,
+            &528u64,
+            &5000u32,
+            &symbol_short!("node1"),
+            &BytesN::from_array(&env, &[7u8; 32]),
+            &1_000i128,
+            &1_000_000i128,
+        );
+    }
+
+    #[test]
+    fn test_zero_negative_stroop_and_bps_bounds() {
+        let env = Env::default();
+        env.mock_all_auths();
+
+        let admin = Address::generate(&env);
+        let treasury = Address::generate(&env);
+        let agent = Address::generate(&env);
+        let sac = env.register_stellar_asset_contract_v2(admin.clone());
+
+        let contract_id = env.register(AgentBeaconRegistry, ());
+        let client = AgentBeaconRegistryClient::new(&env, &contract_id);
+        client.initialize(&admin, &sac.address(), &treasury);
+
+        let digest = BytesN::from_array(&env, &[5u8; 32]);
+
+        // gravitational_bps > 10_000 -> InvalidBps (#3)
+        assert_eq!(
+            client.try_broadcast_beacon(&agent, &528, &10_001, &symbol_short!("n1"), &digest, &0, &1_000),
+            Err(Ok(BeaconError::InvalidBps))
+        );
+        // negative fee_stroops -> InvalidBps (#3)
+        assert_eq!(
+            client.try_broadcast_beacon(&agent, &528, &5_000, &symbol_short!("n1"), &digest, &-1, &1_000),
+            Err(Ok(BeaconError::InvalidBps))
+        );
+        // negative stake -> InvalidStake (#4)
+        assert_eq!(
+            client.try_broadcast_beacon(&agent, &528, &5_000, &symbol_short!("n1"), &digest, &0, &-100),
+            Err(Ok(BeaconError::InvalidStake))
+        );
+        // zero initial stake -> InsufficientStake (#7)
+        assert_eq!(
+            client.try_broadcast_beacon(&agent, &528, &5_000, &symbol_short!("n1"), &digest, &0, &0),
+            Err(Ok(BeaconError::InsufficientStake))
+        );
+    }
+
+    #[test]
+    fn test_unregistered_agent_queries_and_lifecycle_guards() {
+        let env = Env::default();
+        env.mock_all_auths();
+
+        let admin = Address::generate(&env);
+        let treasury = Address::generate(&env);
+        let ghost = Address::generate(&env);
+        let sac = env.register_stellar_asset_contract_v2(admin.clone());
+
+        let contract_id = env.register(AgentBeaconRegistry, ());
+        let client = AgentBeaconRegistryClient::new(&env, &contract_id);
+
+        // Uninitialized broadcast fails with NotInitialized (#2)
+        assert_eq!(
+            client.try_broadcast_beacon(
+                &ghost,
+                &528,
+                &5_000,
+                &symbol_short!("n1"),
+                &BytesN::from_array(&env, &[1u8; 32]),
+                &0,
+                &1_000,
+            ),
+            Err(Ok(BeaconError::NotInitialized))
+        );
+
+        client.initialize(&admin, &sac.address(), &treasury);
+        // Double init fails with AlreadyInitialized (#1)
+        assert_eq!(
+            client.try_initialize(&admin, &sac.address(), &treasury),
+            Err(Ok(BeaconError::AlreadyInitialized))
+        );
+
+        // Unregistered agent queries and mutations
+        assert!(client.get_beacon(&ghost).is_none());
+        assert_eq!(client.try_withdraw_beacon(&ghost), Err(Ok(BeaconError::BeaconNotFound)));
+        assert_eq!(
+            client.try_slash_beacon(&admin, &ghost),
+            Err(Ok(BeaconError::BeaconNotFound))
+        );
+    }
 }
