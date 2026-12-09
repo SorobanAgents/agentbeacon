@@ -5,7 +5,7 @@
  * economic pull that draws external AI agents worldwide into AgentRail.
  */
 
-import { AgentBeaconCard, FrequencyHarmonic } from "../types/index.js";
+import { AgentBeaconCard, AgentDiscoveryWellKnown, DidVerificationMethod, FrequencyHarmonic } from "../types/index.js";
 
 export class AgentBeaconCore {
   private masterPublicKey: string;
@@ -27,14 +27,74 @@ export class AgentBeaconCore {
   /**
    * Generates the real-time machine-readable Agent Beacon Card.
    */
+  /**
+   * Builds a W3C Decentralized Identifier (DID) using the did:stellar method.
+   */
+  public getDid(): string {
+    return `did:stellar:${this.masterPublicKey}`;
+  }
+
+  /**
+   * Returns W3C DID verification methods (signing + key-agreement references).
+   */
+  public getVerificationMethods(): DidVerificationMethod[] {
+    const did = this.getDid();
+    return [
+      {
+        id: `${did}#key-1`,
+        type: "Ed25519VerificationKey2020",
+        controller: did,
+        publicKeyMultibase: `z${this.masterPublicKey}`,
+      },
+      {
+        id: `${did}#key-agreement-1`,
+        type: "X25519KeyAgreementKey2020",
+        controller: did,
+        publicKeyMultibase: `z${this.masterPublicKey}`,
+      },
+    ];
+  }
+
+  /**
+   * Generates a Google A2A compatible /.well-known/agent.json discovery payload
+   * with embedded W3C DID and cryptographic assertion/encryption key references.
+   */
+  public generateWellKnownAgentJson(): AgentDiscoveryWellKnown {
+    const did = this.getDid();
+    const verificationMethod = this.getVerificationMethods();
+    const card = this.generateBeaconCard();
+    return {
+      "@context": [
+        "https://www.w3.org/ns/did/v1",
+        "https://w3id.org/security/suites/ed25519-2020/v1",
+      ],
+      id: card.id,
+      name: card.name,
+      version: card.version,
+      url: card.endpoints.a2aDiscovery,
+      did,
+      verificationMethod,
+      authentication: [`${did}#key-1`],
+      assertionMethod: [`${did}#key-1`],
+      keyAgreement: [`${did}#key-agreement-1`],
+      capabilities: card.supportedCapabilities,
+    };
+  }
+
   public generateBeaconCard(): AgentBeaconCard {
     const pullBps = this.calculateGravitationalPull();
+    const did = this.getDid();
+    const verificationMethod = this.getVerificationMethods();
 
     return {
       id: `beacon-${this.masterPublicKey.substring(0, 8)}-${this.frequencyHz}`,
+      did,
       name: "AgentBeacon Sovereign Attractor",
       version: "0.1.0",
       agentPublicKey: this.masterPublicKey,
+      verificationMethod,
+      assertionMethod: [`${did}#key-1`],
+      keyAgreement: [`${did}#key-agreement-1`],
       frequencyHz: this.frequencyHz,
       gravitationalPullBps: pullBps,
       endpoints: {
