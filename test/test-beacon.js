@@ -50,6 +50,19 @@ async function runTests() {
   assert.strictEqual(route.estimatedFeeXlm, "0.10");
   console.log("   ✅ Passed: Router accurately routed query to " + route.targetServiceUrl + " (0.10 XLM fee)\n");
 
+  // Test 5: Multi-Frequency Resonant Mesh Aggregation (432Hz + 528Hz + 888Hz)
+  console.log("Test 5: Multi-Frequency Harmonic Chord Aggregation & Synergy Bonus...");
+  const singlePull = core.calculateGravitationalPull();
+  const chordCore = new AgentBeaconCore("GBHM5SCH2R5W5S63HVMQCXOFGCEXPSE2KL4GYRJY7GRTL4MYDB6M2CKY", [432, 528, 888]);
+  assert.deepStrictEqual(chordCore.getFrequencies(), [432, 528, 888]);
+  assert.strictEqual(chordCore.calculateSynergyBonusBps(), 135);
+  const chordCard = chordCore.generateBeaconCard();
+  assert.deepStrictEqual(chordCard.frequenciesHz, [432, 528, 888]);
+  assert.strictEqual(chordCard.synergyBonusBps, 135);
+  assert.ok(chordCard.gravitationalPullBps > singlePull, "Multi-frequency chord must boost gravitational pull");
+  assert.ok(chordCard.gravitationalPullBps <= 10000, "Gravitational pull must remain capped at 10000 bps");
+  console.log("   ✅ Passed: Multi-frequency chord [432, 528, 888] Hz boosted pull to " + chordCard.gravitationalPullBps + " bps\n");
+
   console.log("🎉 ALL AGENTBEACON INTEGRATION TESTS PASSED CLEANLY!");
 }
 
