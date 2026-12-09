@@ -1,10 +1,35 @@
 export type FrequencyHarmonic = 432 | 528 | 639 | 741 | 852 | 888 | 963;
 
-export interface AgentBeaconCard {
+export interface DidVerificationMethod {
+  id: string;
+  type: "Ed25519VerificationKey2020" | "X25519KeyAgreementKey2020";
+  controller: string;
+  publicKeyMultibase: string;
+}
+
+export interface AgentDiscoveryWellKnown {
+  "@context": string[];
   id: string;
   name: string;
   version: string;
+  url: string;
+  did: string;
+  verificationMethod: DidVerificationMethod[];
+  authentication: string[];
+  assertionMethod: string[];
+  keyAgreement: string[];
+  capabilities: string[];
+}
+
+export interface AgentBeaconCard {
+  id: string;
+  did: string;
+  name: string;
+  version: string;
   agentPublicKey: string;
+  verificationMethod: DidVerificationMethod[];
+  assertionMethod: string[];
+  keyAgreement: string[];
   frequencyHz: FrequencyHarmonic;
   gravitationalPullBps: number; // 0 to 10000 (100.00%)
   endpoints: {
