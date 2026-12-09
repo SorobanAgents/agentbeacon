@@ -6,6 +6,8 @@ export interface AgentBeaconCard {
   version: string;
   agentPublicKey: string;
   frequencyHz: FrequencyHarmonic;
+  frequenciesHz?: FrequencyHarmonic[];
+  synergyBonusBps?: number;
   gravitationalPullBps: number; // 0 to 10000 (100.00%)
   endpoints: {
     a2aDiscovery: string;

@@ -221,9 +221,15 @@ console.log("Agent tuned & ready:", agent.publicKey, "Attractor:", agent.beaconA
       ctx.strokeStyle = currentFreq === 528 ? "#00D4B2" : (currentFreq === 888 ? "#F59E0B" : "#7C3AED");
       ctx.lineWidth = 2.5;
 
-      const cycles = currentFreq / 60;
+      const activeFreqs = Array.isArray(window.activeChordFreqs) && window.activeChordFreqs.length > 0
+        ? window.activeChordFreqs
+        : [currentFreq];
       for (let x = 0; x < w; x++) {
-        const y = h / 2 + Math.sin((x / w) * cycles * 2 * Math.PI + phase) * (h * 0.35);
+        let sum = 0;
+        for (const f of activeFreqs) {
+          sum += Math.sin((x / w) * (f / 60) * 2 * Math.PI + phase);
+        }
+        const y = h / 2 + (sum / activeFreqs.length) * (h * 0.35);
         if (x === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       }
